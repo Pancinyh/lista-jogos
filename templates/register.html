@@ -1,0 +1,13 @@
+{% extends "template.html" %}
+{% block conteudo %}
+<form method="POST" action="{{ url_for('cadastrar_novo') }}">
+    <input type="hidden" name="proxima" value="{{ proxima }}">
+    <p><label class="lbl">Nome completo:</label><input class="form-control" type="text" name="nome" required></p>
+    <p><label class="lbl">Nome de usuário:</label> <input class="form-control" type="text" name="nickname" required></p>
+    <p><label class="lbl">Senha:</label> <input class="form-control" type="password" name="senha" required></p>
+    <p>{{ aviso }}</p>
+    <div id="save-btt">
+        <p><button id="save-btt" class="btt" type="submit">Criar</button></p>
+    </div>
+</form>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "template.html" %}
+{% block conteudo %}
+      <form action="{{ url_for('remove_game') }}" method="post">
+        <fieldset>
+          <div class="form-group">
+            <label class="lbl"  for="nome">ID do jogo a ser removido:</label>
+            <input type="number" id="nome" name="id" class="form-control" required>
+          </div>
+          <p class="aviso">{{ aviso }}</p>
+          <div id="save-btt">
+            <button type="submit" id="save-btt" class="btt">Salvar</button>
+          </div>
+        </fieldset>
+      </form>
+      <table class="table table-striped table-responsive table-bordered">
+        <thead>
+          <div id="tabela">
+            <tr>
+              <th>ID</th>
+              <th>Nome</th>
+            </tr>
+          </div>
+        </thead>
+        <tbody></tbody>
+        {% for jogo in jogos: %}
+          <tr>
+            <td>{{ jogo.id }}</td>
+            <td>{{ jogo.nome }}</td>
+          </tr>
+      {% endfor %}
+      </tbody>
+      </table>
+{% endblock %}

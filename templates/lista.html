@@ -1,0 +1,44 @@
+{% extends "template.html" %}
+{% block conteudo %}
+      <table class="table table-striped table-responsive table-bordered">
+         <thead class="thead-default">
+            <tr>
+                <th>Nome</th>
+                <th>Categoria</th>
+                <th>Console</th>
+                <th>Editar</th>
+            </tr>
+        </thead>
+        <tbody>
+           {% for jogo in jogos %}
+           <tr>
+               <td>{{ jogo.nome }}</td>
+               <td>{{ jogo.categoria }}</td>
+               <td>{{ jogo.console }}</td>
+               <td><a href="{{ url_for('editar', id=jogo.id, ajuda=0) }}">Editar</a></td>
+           </tr>
+           {% endfor %}
+        </tbody>
+      </table>
+      <div class="add-rmv">
+         <form action="{{ url_for('add') }}" method="post">
+            <button id="add-rmv" class="btt">Adicionar jogo</button>
+         </form>
+         <form action="{{ url_for('remove') }}" method="post">
+            <button id="add-rmv" class="btt">Remover jogo</button>
+         </form>
+      </div>
+      <div class="login-out">
+         <p>
+            {% if session['usuario_logado'] == None %}
+               <form action="{{ url_for('login') }}" method="post">
+                  <button class="btt" id="login-out">Logar</button>
+               </form>
+            {% else %}
+               <form action="{{ url_for('logout') }}">
+                  <button style="background-color: #830000; color: white;"class="btt" id="login-out">Logout</button>
+               </form>
+            {% endif %}
+         </p>
+      </div>
+{% endblock %}

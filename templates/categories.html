@@ -1,0 +1,19 @@
+{% extends "template.html" %}
+{% block conteudo %}
+
+<table class="table-bordered table-responsive table-striped">
+    <thead class="thead-default">
+        <tr>
+            <th>Categorias</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for categoria in categorias: %}
+        <tr>
+            <td>{{ categoria }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+{% endblock %}

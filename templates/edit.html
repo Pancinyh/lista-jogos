@@ -1,0 +1,27 @@
+{% extends "template.html" %}
+{% block conteudo %}
+      <form action="{{ url_for('editar_jogo')}}" method="post">
+        <fieldset>
+          <div class="form-group">
+            <label class="lbl" for="nome">Nome</label>
+            <input type="text" id="nome" name="nome" value="{{ jogo.nome }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="lbl" for="categoria">Categoria</label>
+            <input type="text" id="categoria" name="categoria" value="{{ jogo.categoria }}" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="lbl" for="console">Console</label>
+            <input type="text" id="console" name="console" value="{{ jogo.console }}" class="form-control">
+          </div>
+          <p class="aviso">{{ aviso }}</p>
+          <input type="hidden" name="id" value="{{ jogo.id }}">
+          <div id="save-btt">
+            <button type="submit" class="btt">Salvar</button>
+          </div>
+        </fieldset>
+      </form>
+      {% if ajuda == 1: %}
+        <p>Precisa de ajuda com as <a href="{{ url_for('ajuda') }}">categorias ou consoles</a> disponíveis?</p>
+      {% endif %}
+{% endblock %}
