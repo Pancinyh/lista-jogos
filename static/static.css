@@ -45,6 +45,33 @@ body {
     font: bold;
 }
 
+.not-games h2 {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding-top: 50px;
+    height: 100px;
+    font-family: 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;
+    font-style: italic;
+    color: rgb(189, 0, 0);
+}
+
+.links  {
+    display: inline-block;
+}
+
+.links:hover  {
+    transform: translateY(-2px);
+    transition-duration: 160ms;
+    text-shadow: 2px 2px 30px black;
+}
+
+.center  {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
 #input:hover  {
     outline: 2px solid #6c757d;
 }

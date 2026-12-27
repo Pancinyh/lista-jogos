@@ -12,22 +12,32 @@
           </div>
         </fieldset>
       </form>
-      <table class="table table-striped table-responsive table-bordered">
-        <thead>
-          <div id="tabela">
+      {% if jogos.first(): %}
+        <table class="table table-striped table-responsive table-bordered">
+          <thead>
+            <div id="tabela">
+              <tr>
+                <th>ID</th>
+                <th>Nome</th>
+              </tr>
+            </div>
+          </thead>
+          <tbody></tbody>
+          {% for jogo in jogos: %}
             <tr>
-              <th>ID</th>
-              <th>Nome</th>
+              <td>{{ jogo.id }}</td>
+              <td>{{ jogo.nome }}</td>
             </tr>
-          </div>
-        </thead>
-        <tbody></tbody>
-        {% for jogo in jogos: %}
-          <tr>
-            <td>{{ jogo.id }}</td>
-            <td>{{ jogo.nome }}</td>
-          </tr>
-      {% endfor %}
-      </tbody>
-      </table>
+        {% endfor %}
+        </tbody>
+        </table>
+      {% else: %}
+        <div class="not-games">
+          <h2>NÃO HÁ JOGOS ADICIONADOS NO MOMENTO</h2>
+        </div>
+        <div class="center">
+          <p class="lbl">Deseja <a class="links" href="{{ url_for('novo') }}">adicionar</a> um novo jogo?</p>
+        </div>
+      {% endif %}   
+      </div>   
 {% endblock %}
