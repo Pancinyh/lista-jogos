@@ -1,5 +1,21 @@
 from flask import flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
+import requests
+import os
+
+def procurar_jogo(jogo_nome):
+    resultado = requests.get(
+        "https://api.rawg.io/api/games",
+        params={
+            'key': os.environ["RAWG_API_KEY"],
+            'search': jogo_nome,
+            'page_size': 5,
+            'language': 'pt-br'
+        }
+    )
+    if not resultado.json()['results']:
+        return None
+    return resultado.json()['results']
 
 from jogoteca import app, db
 from models import Jogos, Usuarios
@@ -25,9 +41,8 @@ def novo():
 @app.route('/new-game/create', methods = ['POST',])
 def criar():
     nome = request.form['nome'].strip().title()
-    categoria = request.form['categoria'].strip().title()
-    console = request.form['console'].strip().upper()
-    if nome == '' or categoria == '' or console == '':
+    
+    if not nome:
         flash('Nenhum campo deve estar vazio', 'danger')
         return redirect(url_for('novo'))
 
@@ -37,11 +52,31 @@ def criar():
         flash('Jogo já existente!', 'danger')
         return redirect(url_for('index'))
 
-    novo_jogo = Jogos(nome = nome, categoria = categoria, console = console)
-    db.session.add(novo_jogo)
-    db.session.commit()
+    if dados := procurar_jogo(nome): 
+        nome = dados[0]['name']
+        categorias = ', '.join(
+        genero['name'] for genero in 
+        dados[0]['genres']
+        )
+        antes, virgula, depois = categorias.rpartition(", ")
+        if virgula:
+            categorias = antes + " e " + depois
 
-    return redirect(url_for('index'))
+        consoles = ", ".join(
+        console["platform"]["name"]
+        for console in dados[0]["platforms"]
+        )   
+
+        antes, virgula, depois = consoles.rpartition(", ")
+        if virgula:
+            consoles = antes + " e " + depois
+        novo_jogo = Jogos(nome = nome, categoria = categorias, consoles = consoles)
+        db.session.add(novo_jogo)
+        db.session.commit()
+        flash('Jogo adicionado com sucesso!', 'success')
+        return redirect(url_for('index'))
+    flash('Esse jogo não existe segundo nossa fonte', 'danger')
+    return redirect(url_for('novo'))
 
 @app.route('/add', methods = ['POST',])
 def add():
@@ -94,22 +129,15 @@ def editar_jogo():
     id = request.form['id']
     jogo = Jogos.query.filter_by(id=id).first()
 
-    nome = request.form['nome'].strip().title()
     categoria = request.form['categoria'].strip().title()
     console = request.form['console'].strip().upper()
 
-    jogo_editado = Jogos.query.filter_by(nome = nome).first()
-
-    if jogo_editado and jogo_editado.nome != jogo.nome:
-        flash('Este jogo já existe em nossa lista.', 'danger')
+    if not categoria or not console:
+        flash('Todos os campos devem ser preenchidos', 'danger')
         return redirect(url_for('editar', id=id, ajuda=0))
-    elif jogo_editado.categoria not in CATEGORIAS:
-        flash('Categoria não aceita.', 'danger')
-        return redirect(url_for('editar', id=id, ajuda=1))
-    
-    jogo.nome = nome
+
     jogo.categoria = categoria
-    jogo.console = console
+    jogo.consoles = console
     db.session.commit()
     
     flash('Jogo editado!', 'success')

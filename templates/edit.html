@@ -4,15 +4,15 @@
         <fieldset>
           <div class="form-group">
             <label class="lbl" for="nome">Nome</label>
-            <input type="text" id="nome" name="nome" value="{{ jogo.nome }}" class="form-control">
+            <p>{{ jogo.nome }}</p>
           </div>
           <div class="form-group">
             <label class="lbl" for="categoria">Categoria</label>
-            <input type="text" id="categoria" name="categoria" value="{{ jogo.categoria }}" class="form-control">
+            <input type="text" id="categoria" name="categoria" value="{{ jogo.categoria }}" class="form-control" req>
           </div>
           <div class="form-group">
             <label class="lbl" for="console">Console</label>
-            <input type="text" id="console" name="console" value="{{ jogo.console }}" class="form-control">
+            <input type="text" id="console" name="console" value="{{ jogo.consoles }}" class="form-control" required>
           </div>
           <p class="aviso">{{ aviso }}</p>
           <input type="hidden" name="id" value="{{ jogo.id }}">

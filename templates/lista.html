@@ -5,7 +5,7 @@
             <tr>
                 <th>Nome</th>
                 <th>Categoria</th>
-                <th>Console</th>
+                <th>Consoles</th>
                 <th>Editar</th>
             </tr>
         </thead>
@@ -14,7 +14,7 @@
            <tr>
                <td>{{ jogo.nome }}</td>
                <td>{{ jogo.categoria }}</td>
-               <td>{{ jogo.console }}</td>
+               <td>{{ jogo.consoles }}</td>
                <td><a href="{{ url_for('editar', id=jogo.id, ajuda=0) }}">Editar</a></td>
            </tr>
            {% endfor %}
