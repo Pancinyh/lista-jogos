@@ -3,6 +3,9 @@ from werkzeug.security import check_password_hash, generate_password_hash
 import requests
 import os
 
+from jogoteca import app, db
+from models import Jogos, Usuarios, EmptyForm
+
 def procurar_jogo(jogo_nome):
     resultado = requests.get(
         "https://api.rawg.io/api/games",
@@ -17,29 +20,27 @@ def procurar_jogo(jogo_nome):
         return None
     return resultado.json()['results']
 
-from jogoteca import app, db
-from models import Jogos, Usuarios
-
-CATEGORIAS = ['Ação', 'Aventura', 'RPG', 'Terror', 'Tiro', 'Estratégia',
-              'Simulação', 'Esporte', 'Corrida', 'Luta', 'Plataforma',
-                'Quebra-cabeça', 'Sobrevivência', 'Musical', 'Casual']
-
 
 @app.route('/')
 def index():
     lista = Jogos.query.order_by(Jogos.id)
     return render_template('lista.html', titulo = 'Jogos', jogos = lista)
 
-@app.route('/new-game')
+@app.route('/new-game', methods=["POST", "GET"])
 def novo():
-    if 'usuario_logado' not in session or session['usuario_logado'] == None:
+    # -- Verificando se o cliente está logado -- #
+    if 'usuario_logado' not in session or not session['usuario_logado']:
         flash('Você deve estar logado para acessar esta página.', 'danger')
         return redirect(url_for('login')+'?proxima='+url_for('novo'))
     else:
         return render_template('create.html', titulo = 'Novo Jogo')
 
-@app.route('/new-game/create', methods = ['POST',])
+@app.route('/new-game/create', methods = ['POST', 'GET'])
 def criar():
+    # -- Caso a pessoa escreva a URL dessa rota (daria erro por falta de informacões do formulário) -- #
+    if request.method == 'GET':
+        return redirect(url_for('novo'))
+    
     nome = request.form['nome'].strip().title()
     
     if not nome:
@@ -50,10 +51,12 @@ def criar():
 
     if jogo:
         flash('Jogo já existente!', 'danger')
-        return redirect(url_for('index'))
+        return redirect(url_for('novo'))
 
     if dados := procurar_jogo(nome): 
         nome = dados[0]['name']
+
+        # -- Pegando todos os gêneros do jogo na API -- #
         categorias = ', '.join(
         genero['name'] for genero in 
         dados[0]['genres']
@@ -62,6 +65,7 @@ def criar():
         if virgula:
             categorias = antes + " e " + depois
 
+        # -- Pegando todos os consoles do jogo na API -- #
         consoles = ", ".join(
         console["platform"]["name"]
         for console in dados[0]["platforms"]
@@ -70,16 +74,15 @@ def criar():
         antes, virgula, depois = consoles.rpartition(", ")
         if virgula:
             consoles = antes + " e " + depois
-        novo_jogo = Jogos(nome = nome, categoria = categorias, consoles = consoles)
+
+        # -- Adicionando o jogo -- #
+        novo_jogo = Jogos(nome = nome, categorias = categorias, consoles = consoles)
         db.session.add(novo_jogo)
         db.session.commit()
         flash('Jogo adicionado com sucesso!', 'success')
         return redirect(url_for('index'))
+    
     flash('Esse jogo não existe segundo nossa fonte', 'danger')
-    return redirect(url_for('novo'))
-
-@app.route('/add', methods = ['POST',])
-def add():
     return redirect(url_for('novo'))
 
 @app.route('/login', methods = ['POST', 'GET'])
@@ -129,15 +132,15 @@ def editar_jogo():
     id = request.form['id']
     jogo = Jogos.query.filter_by(id=id).first()
 
-    categoria = request.form['categoria'].strip().title()
-    console = request.form['console'].strip().upper()
+    categorias = request.form['categorias'].strip().title()
+    consoles = request.form['consoles'].strip().upper()
 
-    if not categoria or not console:
+    if not categorias or not consoles:
         flash('Todos os campos devem ser preenchidos', 'danger')
         return redirect(url_for('editar', id=id, ajuda=0))
 
-    jogo.categoria = categoria
-    jogo.consoles = console
+    jogo.categorias = categorias
+    jogo.consoles = consoles
     db.session.commit()
     
     flash('Jogo editado!', 'success')
@@ -152,31 +155,37 @@ def remove():
 def remove_game():
     id = request.form['id']
 
-    if id == '':
-        flash('O campo de "ID" não deve estar vazio', 'danger')
+    # -- Validacão do formulário -- #
+    try:
+        if not id:
+            raise EmptyForm
+        if int(id) <= 0:
+            raise ValueError
+    except (ValueError, TypeError):
+        flash('O campo "ID" deve conter apenas números maiores que 0', 'danger')
         return redirect(url_for('remove'))
-    if int(id) <= 0:
-        flash('O campo de "ID" deve conter um número maior que 0', 'danger')
+    except EmptyForm:
+        flash('O campo "ID" deve ser preenchido', 'danger')
         return redirect(url_for('remove'))
+
     jogo = Jogos.query.filter_by(id=id).first()
 
-    if jogo:
+    if jogo :
         nome = jogo.nome
         db.session.delete(jogo)
         db.session.commit()
         flash(f'{nome} removido!', 'success')
         return redirect(url_for('index'))
-
-    else:
-        flash('Não existe um jogo com esse ID em nossa lista.', 'danger')
-        return redirect(url_for('remove'))
-
-@app.route('/help', methods=['POST', 'GET'])
-def ajuda():
-    return render_template('categories.html', categorias=CATEGORIAS, titulo = 'Categorias')
+    flash('Não existe um jogo com esse ID em nossa lista.', 'danger')
+    return redirect(url_for('remove'))
 
 @app.route('/register', methods = ['POST', 'GET'])
 def cadastrar():
+    # -- Validar se o usuário está logado antes de permiti-lo criar uma conta -- #
+    if session['usuario_logado']:
+        flash('Você já está logado', 'danger')
+        return redirect(url_for('index'))
+    
     return render_template('register.html', titulo='Criar conta')
 
 @app.route('/cadastrar-novo', methods = ['POST', 'GET'])
@@ -185,23 +194,26 @@ def cadastrar_novo():
     nickname = request.form['nickname'].strip()
     senha = request.form['senha'].strip()
 
-    # Verificacão de seguranca para o próprio usuário 
+    # -- Validacão de seguranca para o próprio usuário -- #
     if len(nome.split()) == 1:
         flash('Digite seu nome completo', 'danger')
         return redirect(url_for('cadastrar'))
 
-    if len(nickname) < 8:
+    elif len(nickname) < 8:
         flash('Seu nome de usuário deve conter ao menos 8 caracteres', 'danger')
         return redirect(url_for('cadastrar'))
 
-    if len(senha) < 8:
+    elif len(senha) < 8:
         flash('Sua senha deve conter ao menos 8 caracteres', 'danger')
         return redirect(url_for('cadastrar'))
 
+    # -- Verificando se existe alguem com esse nickname no banco de dados -- #
     usuario = Usuarios.query.filter_by(nickname=nickname).first()
     if usuario:
         flash('Já existe alguém com esse nome de usuário.', 'danger')
         return redirect(url_for('cadastrar'))
+
+    # -- Criando sua conta -- #
     senha_hash = generate_password_hash(senha)
     novo_usuario = Usuarios(nome = nome, nickname = nickname, senha = senha_hash)
     db.session.add(novo_usuario)

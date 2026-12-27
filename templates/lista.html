@@ -14,7 +14,7 @@
            {% for jogo in jogos %}
            <tr>
                <td>{{ jogo.nome }}</td>
-               <td>{{ jogo.categoria }}</td>
+               <td>{{ jogo.categorias }}</td>
                <td>{{ jogo.consoles }}</td>
                <td><a href="{{ url_for('editar', id=jogo.id, ajuda=0) }}">Editar</a></td>
            </tr>
@@ -27,7 +27,7 @@
       </div>
    {% endif %}
       <div class="add-rmv">
-         <form action="{{ url_for('add') }}" method="post">
+         <form action="/new-game" method="post">
             <button id="add-rmv" class="btt">Adicionar jogo</button>
          </form>
          <form action="{{ url_for('remove') }}" method="post">
