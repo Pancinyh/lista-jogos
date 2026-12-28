@@ -1,16 +1,19 @@
-from flask import flash, redirect, render_template, request, session, url_for
+from flask import flash, redirect, render_template, request, session, url_for, send_from_directory
 from werkzeug.security import check_password_hash, generate_password_hash
 import requests
 import os
+from pathlib import Path
+from helpers import recupera_imagem
 
 from jogoteca import app, db
 from models import Jogos, Usuarios, EmptyForm
 
+# API RAWG
 def procurar_jogo(jogo_nome):
     resultado = requests.get(
         "https://api.rawg.io/api/games",
         params={
-            'key': os.environ["RAWG_API_KEY"],
+            'key': "7af54d90639d437483e39ea047ca381a",
             'search': jogo_nome,
             'page_size': 5,
             'language': 'pt-br'
@@ -40,6 +43,7 @@ def criar():
     # -- Caso a pessoa escreva a URL dessa rota (daria erro por falta de informacões do formulário) -- #
     if request.method == 'GET':
         return redirect(url_for('novo'))
+
     
     nome = request.form['nome'].strip().title()
     
@@ -76,9 +80,22 @@ def criar():
             consoles = antes + " e " + depois
 
         # -- Adicionando o jogo -- #
-        novo_jogo = Jogos(nome = nome, categorias = categorias, consoles = consoles)
+
+        novo_jogo = Jogos(nome = nome, categorias = categorias, consoles = consoles, image='IMAGEM')
         db.session.add(novo_jogo)
         db.session.commit()
+
+        url_imagem = dados[0]['background_image']
+
+        resposta = requests.get(url_imagem, timeout=15)
+        resposta.raise_for_status()
+
+        pasta_imagens = Path(app.root_path) / 'uploads'
+        pasta_imagens.mkdir(parents=True, exist_ok=True)
+
+        caminho_imagem = pasta_imagens / f"capa{novo_jogo.id}.jpg"
+        caminho_imagem.write_bytes(resposta.content)
+        
         flash('Jogo adicionado com sucesso!', 'success')
         return redirect(url_for('index'))
     
@@ -120,12 +137,16 @@ def logout():
     flash('Logout efetuado com sucesso!', 'success')
     return redirect(url_for('index'))
 
-@app.route('/editar/<int:id>/<int:ajuda>')
-def editar(id, ajuda):
-    if ajuda not in [0, 1]:
-        ajuda = 0
+@app.route('/editar/<int:id>')
+def editar(id):
+    if "usuario_logado" not in session or not session['usuario_logado']:
+        flash('Você deve estar logado para acessar esta página', 'danger')
+        return redirect(url_for('login', proxima = f'editar/{id}'))
+
+    capa_jogo = recupera_imagem(id)
+    
     jogo = Jogos.query.filter_by(id=id).first()
-    return render_template('edit.html', titulo = 'Editar jogo', jogo = jogo, ajuda=ajuda)
+    return render_template('edit.html', titulo = 'Editar jogo', jogo = jogo, capa_jogo = capa_jogo)
 
 @app.route('/editar-jogo', methods = ['POST', 'GET'])
 def editar_jogo():
@@ -148,6 +169,9 @@ def editar_jogo():
 
 @app.route('/remove', methods = ['POST', 'GET'])
 def remove():
+    if "usuario_logado" not in session or not session['usuario_logado']:
+        flash('Você deve estar logado para acessar esta página', 'danger')
+        return redirect(url_for('login', proxima='remove'))
     lista = Jogos.query.order_by(Jogos.id)
     return render_template('remove.html', titulo = 'Remover jogo', jogos = lista)
 
@@ -182,9 +206,10 @@ def remove_game():
 @app.route('/register', methods = ['POST', 'GET'])
 def cadastrar():
     # -- Validar se o usuário está logado antes de permiti-lo criar uma conta -- #
-    if session['usuario_logado']:
-        flash('Você já está logado', 'danger')
-        return redirect(url_for('index'))
+    if 'usuario_logado' in session:
+        if session['usuario_logado']:
+            flash('Você já está logado', 'danger')
+            return redirect(url_for('index'))
     
     return render_template('register.html', titulo='Criar conta')
 
@@ -221,3 +246,7 @@ def cadastrar_novo():
     session['usuario_logado'] = nickname
     flash('Conta criada com sucesso!', 'success')
     return redirect(url_for('index'))
+
+@app.route('/images/<nome_arquivo>')
+def image(nome_arquivo):
+    return send_from_directory('uploads', nome_arquivo)

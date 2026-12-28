@@ -1,11 +1,12 @@
 {% extends "template.html" %}
 {% block conteudo %}
-      <form action="{{ url_for('editar_jogo')}}" method="post">
+      <form action="{{ url_for('editar_jogo')}}" method="post" enctype="multipart/form-data">
+        <figure class="img-thumbnail col-md-4">
+          <img class='img-fluid' src="{{ url_for('image', nome_arquivo = capa_jogo) }}" alt="">
+          <p id="nome">{{ jogo.nome }}</p>
+        </figure>
+        
         <fieldset>
-          <div class="form-group">
-            <label class="lbl" for="nome">Nome</label>
-            <p>{{ jogo.nome }}</p>
-          </div>
           <div class="form-group">
             <label class="lbl" for="categoria">Categorias</label>
             <input type="text" id="categoria" name="categorias" value="{{ jogo.categorias }}" class="form-control" req>

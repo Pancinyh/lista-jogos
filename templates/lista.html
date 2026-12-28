@@ -17,6 +17,7 @@
                <td>{{ jogo.categorias }}</td>
                <td>{{ jogo.consoles }}</td>
                <td><a href="{{ url_for('editar', id=jogo.id, ajuda=0) }}">Editar</a></td>
+               <td><img class="imagens" src="{{ jogo.image }}" alt=""></td>
            </tr>
            {% endfor %}
         </tbody>
@@ -47,4 +48,9 @@
             {% endif %}
          </p>
       </div>
+      {% if imagem: %}
+      <div>
+            <img src="" alt="">
+      </div>
+      {% endif %}
 {% endblock %}
