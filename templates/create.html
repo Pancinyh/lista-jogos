@@ -3,12 +3,12 @@
       <form action="{{ url_for('criar') }}" method="post">
         <fieldset>
           <div class="form-group">
-            <label class="lbl" for="nome">Nome</label>
-            <input type="text" name="nome" class="form-control" required>
+            {{ form.nome.label(class="lbl") }}
+            {{ form.nome(class="form-control") }}
           </div>
           <p class="aviso">{{ aviso }}</p>
           <div id="save-btt">
-            <button type="submit" class="btt">Salvar</button>
+            {{ form.salvar(class="btt") }}
           </div>
         </fieldset>
       </form>

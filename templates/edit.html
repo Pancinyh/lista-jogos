@@ -7,18 +7,21 @@
         </figure>
         
         <fieldset>
+          <label style="color: red;" class="lbl">Acredita que alguma das informacões de nossa fonte está errada? Quaisquer modificacão nessa página será
+            analisada ao clicar em "Salvar"
+          </label>
           <div class="form-group">
-            <label class="lbl" for="categoria">Categorias</label>
-            <input type="text" id="categoria" name="categorias" value="{{ jogo.categorias }}" class="form-control" req>
+            {{ form.categorias.label(class="lbl") }}
+            {{ form.categorias(class="form-control", value=jogo.categorias) }}  
           </div>
           <div class="form-group">
-            <label class="lbl" for="console">Consoles</label>
-            <input type="text" id="console" name="consoles" value="{{ jogo.consoles }}" class="form-control" required>
+            {{ form.consoles.label(class="lbl") }}
+            {{ form.consoles(class="form-control", value=jogo.consoles) }}
           </div>
           <p class="aviso">{{ aviso }}</p>
           <input type="hidden" name="id" value="{{ jogo.id }}">
           <div id="save-btt">
-            <button type="submit" class="btt">Salvar</button>
+            {{ form.salvar(class="btt") }}
           </div>
         </fieldset>
       </form>

@@ -3,13 +3,14 @@
 <form method="POST" action="{{ url_for('autenticar') }}">
     <input type="hidden" name="proxima" value="{{ proxima }}">
     
-    <p><label class="lbl">Nome de usuário:</label>
-    <input id="input" class="form-control" type="text" name="usuario" required></p>
-    <p><label class="lbl">Senha:</label>
-    <input id="input" class="form-control" type="password" name="senha" required></p>
+    <p>{{ form.usuario.label(class="lbl") }}
+    {{ form.usuario(class="form-control") }}</p>
+
+    <p>{{ form.senha.label(class="lbl") }}
+    {{ form.senha(class="form-control") }}</p>
     <p>{{ aviso }}</p>
     <div id="save-btt">
-        <p><button class="btt" type="submit">Entrar</button></p>
+        <p>{{ form.salvar(class="btt") }}</p>
 </form>
 <form action="{{ url_for('cadastrar') }}">
     <p><button id="register" class="btt">Criar conta</button></p>

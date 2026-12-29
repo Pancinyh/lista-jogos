@@ -1,6 +1,6 @@
 import os
 
-SECRET_KEY = "SECRET_KEY"
+SECRET_KEY = os.environ['SECRET_KEY']
 
 UPLOAD_ARQ = os.path.dirname(os.path.abspath('jogoteca') + '/uploads')
 
