@@ -1,12 +1,23 @@
-from flask import flash, redirect, render_template, request, session, url_for, send_from_directory
-from werkzeug.security import check_password_hash, generate_password_hash
-import requests
 import os
 from pathlib import Path
-from helpers import recupera_imagem
+from shutil import copyfile
 
+import requests
+from flask import (
+    flash,
+    redirect,
+    render_template,
+    request,
+    send_from_directory,
+    session,
+    url_for,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
+
+from helpers import recupera_imagem
 from jogoteca import app, db
-from models import Jogos, Usuarios, EmptyForm
+from models import EmptyForm, Jogos, Usuarios
+
 
 # API RAWG
 def procurar_jogo(jogo_nome):
@@ -85,17 +96,25 @@ def criar():
         db.session.add(novo_jogo)
         db.session.commit()
 
-        url_imagem = dados[0]['background_image']
-
-        resposta = requests.get(url_imagem, timeout=15)
-        resposta.raise_for_status()
-
         pasta_imagens = Path(app.root_path) / 'uploads'
         pasta_imagens.mkdir(parents=True, exist_ok=True)
-
-        caminho_imagem = pasta_imagens / f"capa{novo_jogo.id}.jpg"
-        caminho_imagem.write_bytes(resposta.content)
         
+        caminho_imagem = pasta_imagens / f"capa{novo_jogo.id}.jpg"
+
+        try:
+            url_imagem = dados[0]['background_image']
+            if not url_imagem:
+                raise KeyError('Sem imagem para esse jogo')
+            
+        except (KeyError, IndexError):
+            imagem_padrao = pasta_imagens / 'capa-padrao.jpg'
+            copyfile(imagem_padrao, caminho_imagem)
+        else:
+            resposta = requests.get(url_imagem, timeout=15)
+            resposta.raise_for_status()
+            
+            caminho_imagem.write_bytes(resposta.content)
+            
         flash('Jogo adicionado com sucesso!', 'success')
         return redirect(url_for('index'))
     
@@ -196,8 +215,10 @@ def remove_game():
 
     if jogo :
         nome = jogo.nome
+        os.remove(f'../jogoteca/uploads/capa{jogo.id}.jpg')
         db.session.delete(jogo)
         db.session.commit()
+        
         flash(f'{nome} removido!', 'success')
         return redirect(url_for('index'))
     flash('Não existe um jogo com esse ID em nossa lista.', 'danger')
@@ -206,10 +227,9 @@ def remove_game():
 @app.route('/register', methods = ['POST', 'GET'])
 def cadastrar():
     # -- Validar se o usuário está logado antes de permiti-lo criar uma conta -- #
-    if 'usuario_logado' in session:
-        if session['usuario_logado']:
-            flash('Você já está logado', 'danger')
-            return redirect(url_for('index'))
+    if 'usuario_logado' in session and session['usuario_logado']:
+        flash('Você já está logado', 'danger')
+        return redirect(url_for('index'))
     
     return render_template('register.html', titulo='Criar conta')
 
